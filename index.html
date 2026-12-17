@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mahjong 1×1">
+<meta name="theme-color" content="#fbfdff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Einmaleins-Mahjong</title>
+<meta name="claude:search" content="Ein Lernspiel für Mal- und Geteiltaufgaben im Stil von Mahjong-Solitaire. Oben steht eine Aufgabe wie 3 · 9, und das Kind sucht auf einem Haufen aus Spielsteinen zweimal das Ergebnis 27, bis der ganze Haufen abgeräumt ist. Mit Steinen auf grünem Filz, Einmaleins-Reihen zum Auswählen, drei Haufengrößen, Tipps, Eule und lustigen Sprüchen. Einmaleins-Trainer, Mahjong für Kinder, Grundschule Mathe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfdff,#13203a);--line:light-dark(#d6e4f5,#22345a);--ink:light-dark(#1d3a8a,#e6edff);--soft:light-dark(#5b6b8c,#a9b8d9);--card:light-dark(#fff,#1a2a4a);--yel:#ffcc2e;--red:#e0302f;--org:#ff9f1c;--grn:#1f9a48;--blu:#2563d9;--pink:#ff5fa2;--sky:#2ec4e6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:17px/1.5 Andika,"Chalkboard SE","Comic Sans MS",system-ui,sans-serif;overflow-x:clip;background:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;min-height:100vh;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+main{max-width:1000px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0}
+.stats{display:flex;gap:6px;flex-wrap:wrap}
+.stats span{background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:2px 12px;font-weight:700;font-size:15px}
+.opts{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:0 14px;margin-bottom:12px}
+.opts summary{min-height:46px;display:flex;align-items:center;cursor:pointer;font-weight:700;gap:8px;flex-wrap:wrap}
+.opts summary small{font-weight:400;color:var(--soft)}
+.set{display:flex;flex-wrap:wrap;gap:8px 18px;padding-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.info{font-size:14px;color:var(--soft);margin:-4px 0 14px}
+.seg>span{font-size:14px;color:var(--soft);width:100%}
+.seg button{min-height:44px;min-width:44px;padding:6px 12px;border:2px solid var(--c);background:var(--card);border-radius:12px}
+.seg button[aria-pressed=true]{background:var(--c);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--c),#000 30%)}
+</style>
+<header>
+<h1 aria-label="Einmaleins-Mahjong"><span style="color:var(--red)">Ein</span><span style="color:var(--org)">mal</span><span style="color:var(--grn)">eins</span>-<span style="color:var(--blu)">Mah</span><span style="color:var(--pink)">jong</span></h1>
+<div class="stats"><span id="sLeft">Steine 0</span><span id="sErr">Fehler 0</span><span id="sTime">0:00</span></div>
+</header>
+<details class="opts"><summary id="sum">Einstellungen</summary><div class="set" id="set"></div><p class="info" id="info"></p></details>
+
+<style>
+.task{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:12px 18px;margin-bottom:12px;box-shadow:6px 6px 0 var(--pink)}
+.task .q{font-size:clamp(36px,9vw,60px);font-weight:700;line-height:1}
+.task .q b{color:var(--pink)}
+.task .st{font-size:16px;color:var(--soft);margin:4px 0 0}
+.task .btns{display:flex;gap:8px}
+.btn{min-height:46px;padding:6px 18px;border-radius:14px;border:3px solid var(--ink);background:var(--yel);color:#1d2a4a;font-weight:700}
+.btn.alt{background:var(--card);color:var(--ink)}
+</style>
+<section class="task" aria-live="polite">
+<div><div class="q" id="q">…</div><p class="st" id="st">Finde zweimal das Ergebnis auf dem Haufen.</p></div>
+<div class="btns"><button class="btn alt" id="tip">Tipp</button><button class="btn alt" id="new">Neues Spiel</button></div>
+</section>
+
+<style>
+.felt{position:relative;background:radial-gradient(120% 90% at 50% 40%,#23866a,#0e5240);border-radius:24px;padding:14px;box-shadow:inset 0 0 0 6px #0b4234,inset 0 0 40px rgba(0,0,0,.35);overflow:hidden}
+#board{position:relative;margin:0 auto}
+.t{position:absolute;border:0;padding:0;border-radius:calc(var(--tw)*.14);background:linear-gradient(160deg,#fffdf5,#efe5c8);box-shadow:1px 1px 0 #e4d7b0,2px 2px 0 #d3c294,3px 3px 0 #b9a46c,4px 4px 0 #94804b,5px 7px 9px rgba(0,0,0,.4);font-weight:700;font-size:calc(var(--tw)*.48);line-height:1;display:grid;place-items:center;transition:transform .15s,opacity .4s,filter .25s;touch-action:manipulation}
+.t::before{content:"";position:absolute;inset:calc(var(--tw)*.08);border:1.5px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:calc(var(--tw)*.09)}
+.t.blk{filter:brightness(.72) saturate(.55)}
+.t.sel{transform:translate(-2px,-5px);outline:4px solid var(--yel);outline-offset:1px}
+.t.bad{animation:shake .35s;background:#ffd9d6}
+.t.gone{opacity:0;transform:scale(.4) translateY(-30px) rotate(12deg);pointer-events:none}
+.t.hint{animation:pulse .7s 4}
+@keyframes shake{25%{translate:-4px 0}75%{translate:4px 0}}
+@keyframes pulse{50%{transform:translateY(-6px);outline:4px solid #fff}}
+.toast{position:absolute;left:50%;top:42%;translate:-50% -50%;width:min(86%,420px);background:var(--yel);color:#1d2a4a;border:3px solid #1d2a4a;border-radius:18px;box-shadow:5px 5px 0 var(--pink);padding:12px 16px;text-align:center;font-weight:700;font-size:clamp(17px,4.5vw,22px);pointer-events:none;opacity:0;scale:.5;transition:opacity .25s,scale .35s cubic-bezier(.3,1.6,.5,1);z-index:99999}
+.toast.on{opacity:1;scale:1}
+.end{position:absolute;inset:0;display:none;place-items:center;z-index:99998;background:rgba(9,40,31,.55)}
+.end.on{display:grid}
+.end div{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:22px;padding:22px 26px;text-align:center;box-shadow:8px 8px 0 var(--yel);max-width:90%}
+.end .big{font-size:clamp(44px,11vw,72px);line-height:1;color:var(--org)}
+.end h2{margin:6px 0;font-size:clamp(24px,6vw,34px)}
+.boom{position:absolute;width:10px;height:14px;top:-16px;border-radius:2px;pointer-events:none;animation:fall 1.4s ease-in forwards;z-index:99999}
+@keyframes fall{to{transform:translateY(700px) rotate(540deg);opacity:0}}
+</style>
+<section class="felt" id="felt">
+<div id="board"></div>
+<div class="toast" id="toast"></div>
+<div class="end" id="end"><div><div class="big" id="eStars"></div><h2>Haufen geschafft!</h2><p id="eTxt"></p><button class="btn" id="again">Nochmal spielen</button></div></div>
+</section>
+
+<style>
+.owl{display:flex;gap:12px;align-items:center;margin-top:14px}
+.owl svg{flex:none;width:60px;height:68px}
+.bub{background:light-dark(#fff7d6,#3a3418);border:2px solid var(--ink);border-radius:16px;padding:10px 14px;position:relative;font-size:16px}
+.bub::before{content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:var(--ink);border-left:0}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+</style>
+<div class="owl">
+<svg viewBox="0 0 64 72" aria-hidden="true"><ellipse cx="32" cy="42" rx="26" ry="28" fill="#8a5a2b"/><ellipse cx="32" cy="50" rx="16" ry="18" fill="#e8c89a"/><path d="M8 20 L16 4 L24 18Z M56 20 L48 4 L40 18Z" fill="#8a5a2b"/><circle cx="21" cy="30" r="11" fill="#fff"/><circle cx="43" cy="30" r="11" fill="#fff"/><circle cx="22" cy="31" r="5" fill="#1d2a4a"/><circle cx="42" cy="31" r="5" fill="#1d2a4a"/><path d="M28 38 L32 46 L36 38Z" fill="#ffb21e"/></svg>
+<div class="bub" id="owl">Hallo! Rechne die Aufgabe und finde das Ergebnis zweimal auf dem Haufen.</div>
+</div>
+<p class="note">So geht’s: Du darfst nur freie Steine nehmen. Frei ist ein Stein, wenn nichts auf ihm liegt und links oder rechts kein Nachbar ist. Die Aufgaben werden zufällig gemischt.</p>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const S={op:'mal',rows:[2,3,4,5,6,7,8,9,10],size:'m',lvl:2};
+try{Object.assign(S,JSON.parse(localStorage.getItem('mj-set')||'{}'))}catch(e){}
+if(![1,2,3].includes(S.lvl))S.lvl=2;delete S.dim;
+
+/* Haufen: x,y in halben Steinbreiten, z = Ebene */
+const rect=(xs,ys,z)=>xs.flatMap(x=>ys.map(y=>({x,y,z})));
+const rng=(a,b)=>{const r=[];for(let i=a;i<=b;i+=2)r.push(i);return r};
+const LAYOUTS={
+ s:()=>[...rect(rng(0,10),[0,2,4],0),...rect([3,5,7],[1,3],1)],
+ m:()=>[...rect(rng(0,14),[0,2,4],0),...rect(rng(3,11),[1,3],1),...rect([6,8],[2],2)],
+ l:()=>[...rect(rng(0,18),[0,2,4,6],0),...rect(rng(4,14),[1,3,5],1),...rect([7,9,11],[2,4],2)]};
+/* Hochformat fürs Handy */
+const TALL={
+ s:()=>[...rect(rng(0,6),rng(0,8),0),...rect([1,5],[3,5],1)],
+ m:()=>[...rect(rng(0,8),rng(0,10),0),...rect([1,3,5,7],[5],1),...rect([2,6],[5],2)],
+ l:()=>[...rect(rng(0,10),rng(0,12),0),...rect([2,4,6,8],[3,5,7,9],1),...rect([3,5,7],[5,7],2)]};
+
+const OPTS=[
+ {k:'op',l:'Rechenart',o:[['mal','Mal ·'],['geteilt','Geteilt :'],['mix','Gemischt']]},
+ {k:'rows',l:'Reihen',multi:true,o:[1,2,3,4,5,6,7,8,9,10].map(n=>[n,String(n)])},
+ {k:'size',l:'Haufen',o:[['s','Klein (24)'],['m','Mittel (36)'],['l','Groß (64)']]},
+ {k:'lvl',l:'Schwierigkeit',o:[[1,'Leicht'],[2,'Mittel'],[3,'Schwer']]}];
+const LVL=['Leicht: nur Kernaufgaben (mal 1, 2, 5 und 10). Blockierte Steine sind dunkel, jede Zahl hat ihre Farbe.','Mittel: alle Aufgaben bis mal 10. Blockierte Steine sind dunkel.','Schwer: keine Aufgaben mit 1 und 10. Alle Steine sehen gleich aus – du musst selbst erkennen, welche frei sind.'];
+const COL=['#e0302f','#2563d9','#1f9a48','#e83e8c'];
+function drawSet(){
+ $('#set').innerHTML=OPTS.map((g,i)=>`<div class="seg" style="--c:${COL[i]}"><span>${g.l}</span>${g.o.map(([v,t])=>`<button data-k="${g.k}" data-v='${JSON.stringify(v)}' aria-pressed="${g.multi?S[g.k].includes(v):S[g.k]===v}">${t}</button>`).join('')}</div>`).join('');
+ const rows=[...S.rows].sort((a,b)=>a-b);
+ $('#sum').innerHTML='Einstellungen <small>'+{mal:'Mal',geteilt:'Geteilt',mix:'Gemischt'}[S.op]+' · Reihen '+(rows.length===10?'1–10':rows.join(', '))+' · '+OPTS[2].o.find(o=>o[0]===S.size)[1]+' · '+OPTS[3].o.find(o=>o[0]===S.lvl)[1]+'</small>';
+ $('#info').textContent=LVL[S.lvl-1];
+}
+$('#set').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const k=b.dataset.k,v=JSON.parse(b.dataset.v);
+ if(k==='rows'){const has=S.rows.includes(v);if(has&&S.rows.length===1){owl('Mindestens eine Reihe muss ausgewählt sein.');return}S.rows=has?S.rows.filter(x=>x!==v):[...S.rows,v]}
+ else S[k]=v;
+ try{localStorage.setItem('mj-set',JSON.stringify(S))}catch(e){}
+ drawSet();newGame();
+});
+
+const JOKES=['Rechen-Rakete gezündet! Ab ins All mit dir!','Du rechnest schneller, als meine Federn wachsen!','Huuuh-huuuh! Die Eulenschule wäre stolz auf dich.','Achtung: Hier rechnet ein echter Zahlenzauberer!','So schnell war nicht mal ein Gepard mit Taschenrechner!','Die Zahlen haben sich vor dir verbeugt.','Mathe-Muskeln: 100 Prozent!','Wenn Zahlen tanzen könnten, würden sie jetzt Polonäse machen.','Schlauer als ein Fuchs mit Brille!','Mein Rechenschieber ist vor Neid umgefallen.','Bling! Dein Gehirn hat gerade geglitzert.','Volltreffer! Mitten ins Zahlen-Tor!','Der Taschenrechner kann jetzt Urlaub machen.','Superhirn-Alarm!','Hast du heimlich Einmaleins-Spinat gegessen?','Kuckuck! Der Fehlerteufel hat sich versteckt.','Der Haufen schrumpft – und du wirst immer schlauer!','Zwei Steine weg! Der Drache unterm Haufen wird schon nervös.','Die Steine flüstern: „Vor dem müssen wir uns in Acht nehmen!“','Einmaleins? Für dich eher Einmal-easy!','Die Schnecke hat applaudiert – ganz langsam.','Du findest Paare schneller als Socken in der Wäsche!','Selbst der Zahlen-Kobold staunt Bauklötze.','Noch ein Paar! Du bist ein echter Steine-Detektiv.'];
+let lastJ=-1;
+function joke(){let k;do{k=R(0,JOKES.length-1)}while(k===lastJ);lastJ=k;return JOKES[k]}
+
+let tiles=[],pending=[],cur=null,sel=null,err=0,hints=0,t0=0,timer=0,allFree=false,blkWarn=0,busy=false;
+const VC=['#c62828','#1565c0','#2e7d32','#d35400','#8e24aa','#00838f'];
+
+function makeTask(op){
+ const a=pick(S.rows),b=S.lvl===1?pick([1,2,5,10]):S.lvl===3?R(2,9):(Math.random()<.12?1:R(2,10));
+ if(op==='geteilt')return{text:`${a*b} : ${a}`,res:b};
+ return Math.random()<.5?{text:`${a} · ${b}`,res:a*b}:{text:`${b} · ${a}`,res:a*b};
+}
+function newGame(){
+ clearInterval(timer);timer=0;t0=0;err=0;hints=0;sel=null;allFree=false;busy=false;
+ const pos=($('#felt').clientWidth<600?TALL:LAYOUTS)[S.size]();
+ pending=Array.from({length:pos.length/2},()=>makeTask(S.op==='mix'?(Math.random()<.5?'mal':'geteilt'):S.op));
+ const vals=shuffle(pending.flatMap(t=>[t.res,t.res]));
+ tiles=pos.map((p,i)=>({...p,id:i,v:vals[i],alive:true}));
+ $('#end').classList.remove('on');
+ $('#board').innerHTML=tiles.map(t=>`<button class="t" data-i="${t.id}" aria-label="Stein ${t.v}"></button>`).join('');
+ tiles.forEach(t=>{t.el=$('#board').children[t.id];paint(t)});
+ layout();nextTask();stats();
+ owl('Rechne die Aufgabe oben und tippe zweimal auf das Ergebnis.');
+}
+function paint(t){t.el.textContent=t.v;t.el.style.color=S.lvl===3?'#3a2c17':VC[t.v%VC.length];t.el.setAttribute('aria-label','Stein '+t.v)}
+const alive=()=>tiles.filter(t=>t.alive);
+function isFree(t,list){
+ if(allFree)return true;
+ let L=false,Rt=false;
+ for(const o of list){if(o===t)continue;
+  if(o.z>t.z&&Math.abs(o.x-t.x)<2&&Math.abs(o.y-t.y)<2)return false;
+  if(o.z===t.z&&Math.abs(o.y-t.y)<2){const d=o.x-t.x;if(d<0&&d>=-2)L=true;if(d>0&&d<=2)Rt=true}}
+ return!(L&&Rt);
+}
+function freeCount(){const a=alive(),c={};a.forEach(t=>{if(isFree(t,a))c[t.v]=(c[t.v]||0)+1});return c}
+function refresh(){const a=alive();a.forEach(t=>t.el.classList.toggle('blk',S.lvl<3&&!isFree(t,a)))}
+
+function nextTask(){
+ let c=freeCount(),cand=pending.filter(p=>c[p.res]>=2);
+ if(!cand.length){
+  const a=alive();let ok=false;
+  for(let i=0;i<400&&!ok;i++){const v=shuffle(a.map(t=>t.v));a.forEach((t,k)=>t.v=v[k]);c=freeCount();ok=pending.some(p=>c[p.res]>=2)}
+  if(!ok){allFree=true;c=freeCount();owl('Die letzten Steine sind jetzt alle frei!')}
+  else owl('Kein passendes Paar war frei – ich habe die Steine neu gemischt!');
+  a.forEach(paint);cand=pending.filter(p=>c[p.res]>=2);
+ }
+ cur=pick(cand);
+ $('#q').innerHTML=cur.text.replace(/[·:]/,m=>`<b>${m}</b>`)+' = ?';
+ $('#st').textContent='Finde zweimal das Ergebnis auf dem Haufen.';
+ refresh();
+}
+function stats(){
+ $('#sLeft').textContent='Steine '+alive().length;$('#sErr').textContent='Fehler '+err;
+ const s=t0?Math.floor((Date.now()-t0)/1000):0;$('#sTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function owl(t){$('#owl').textContent=t}
+let toastT=0;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1700)}
+function boom(n=26){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const f=$('#felt'),cols=['#e0302f','#ff9f1c','#ffcc2e','#1f9a48','#2563d9','#ff5fa2','#2ec4e6'];
+ for(let k=0;k<n;k++){const d=document.createElement('i');d.className='boom';d.style.left=R(2,96)+'%';d.style.background=cols[k%7];d.style.animationDelay=(Math.random()*.4)+'s';f.appendChild(d);setTimeout(()=>d.remove(),2000)}
+}
+function flash(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),700)}
+
+$('#board').addEventListener('click',e=>{
+ const b=e.target.closest('.t');if(!b||busy)return;
+ const t=tiles[+b.dataset.i];if(!t.alive)return;
+ if(!t0){t0=Date.now();timer=setInterval(stats,1000)}
+ if(!isFree(t,alive())){flash(b,'bad');if(blkWarn++<3)owl('Dieser Stein ist blockiert. Nimm einen freien Stein: oben frei und links oder rechts frei.');return}
+ if(t===sel){sel=null;b.classList.remove('sel');$('#st').textContent='Finde zweimal das Ergebnis auf dem Haufen.';return}
+ if(t.v!==cur.res){err++;flash(b,'bad');stats();owl(`Das ist die ${t.v}. Rechne nochmal: ${cur.text}`);return}
+ if(!sel){sel=t;b.classList.add('sel');$('#st').textContent=`Richtig! Jetzt die zweite ${t.v} finden.`;owl('Super! Wo ist die zweite?');return}
+ busy=true;
+ [sel,t].forEach(x=>{x.alive=false;x.el.classList.remove('sel','hint');x.el.classList.add('gone')});
+ sel=null;pending.splice(pending.indexOf(cur),1);
+ const left=alive().length;stats();
+ setTimeout(()=>{[...$('#board').querySelectorAll('.gone')].forEach(x=>x.style.visibility='hidden');busy=false;
+  if(!left){finish();return}
+  toast(joke());boom(14);nextTask();owl('Neue Aufgabe! Rechne erst, dann such.')},420);
+});
+$('#tip').addEventListener('click',()=>{
+ if(!cur||busy)return;const a=alive();
+ const t=a.find(x=>x!==sel&&x.v===cur.res&&isFree(x,a));
+ if(!t)return;hints++;flash(t.el,'hint');
+ owl(sel?`Die zweite ${cur.res} hüpft gerade für dich.`:`Tipp: ${cur.text} = ${cur.res}. Ein passender Stein hüpft jetzt.`);
+});
+$('#new').addEventListener('click',newGame);
+$('#again').addEventListener('click',newGame);
+
+function finish(){
+ clearInterval(timer);const s=Math.floor((Date.now()-t0)/1000),tm=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ const st=err+hints<=2?3:err+hints<=6?2:1;
+ let best='';try{const k='mj-best-'+S.size+S.lvl,b=+localStorage.getItem(k)||0;if(!b||s<b){localStorage.setItem(k,s);best=' Neue Bestzeit!'}}catch(e){}
+ $('#eStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+ $('#eTxt').textContent=`Zeit ${tm} · ${err} Fehler · ${hints} Tipps.${best}`;
+ $('#end').classList.add('on');boom(50);
+ $('#q').textContent='Geschafft!';$('#st').textContent='Der ganze Haufen ist abgeräumt.';
+ owl(st===3?'Wahnsinn! Du bist eine Einmaleins-Legende!':st===2?'Toll gemacht! Schaffst du es nächstes Mal mit noch weniger Fehlern?':'Gut geübt! Mit jeder Runde wirst du schneller.');
+}
+
+function layout(){
+ const W=$('#felt').clientWidth-28;
+ const mx=Math.max(...tiles.map(t=>t.x))+2,my=Math.max(...tiles.map(t=>t.y))+2,mz=Math.max(...tiles.map(t=>t.z));
+ const H=Math.max(300,innerHeight*.56);
+ const tw=Math.min(78,(W-10)/(mx/2+.1*mz),(H-10)/(my/2*1.3+.1*mz)),th=tw*1.3,d=tw*.1;
+ const B=$('#board');B.style.setProperty('--tw',tw+'px');
+ B.style.width=(mx/2*tw+mz*d+8)+'px';B.style.height=(my/2*th+mz*d+10)+'px';
+ tiles.forEach(t=>{const s=t.el.style;s.width=(tw-2)+'px';s.height=(th-2)+'px';
+  s.left=(t.x/2*tw-t.z*d+mz*d)+'px';s.top=(t.y/2*th-t.z*d+mz*d)+'px';s.zIndex=t.z*1000+t.y*30+t.x});
+}
+const ro=new ResizeObserver(()=>tiles.length&&layout());ro.observe($('#felt'));
+drawSet();newGame();
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
